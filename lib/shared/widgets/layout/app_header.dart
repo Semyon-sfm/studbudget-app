@@ -80,12 +80,14 @@ class AppHeader extends StatelessWidget {
         Positioned(
           right: -40,
           top: -40,
-          child: Container(
-            width: 160,
-            height: 160,
-            decoration: const BoxDecoration(
-              color: Color.fromRGBO(255, 199, 44, 0.18),
-              shape: BoxShape.circle,
+          child: IgnorePointer(
+            child: Container(
+              width: 160,
+              height: 160,
+              decoration: const BoxDecoration(
+                color: Color.fromRGBO(255, 199, 44, 0.18),
+                shape: BoxShape.circle,
+              ),
             ),
           ),
         ),

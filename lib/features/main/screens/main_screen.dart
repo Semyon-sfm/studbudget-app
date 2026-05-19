@@ -10,12 +10,7 @@ class MainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      bottomNavigationBar: SizedBox(
-        child: const BottomAppBar(),
-        height: 100,
-      ),
-      body: Column(
+    return Column(
         children: [
           AppHeader(
             bottom: Column(
@@ -77,7 +72,6 @@ class MainScreen extends StatelessWidget {
           ),
           const Expanded(child: BudgetBody()),
         ],
-      ),
     );
   }
 }
@@ -91,26 +85,26 @@ class BudgetBody extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       child: Column(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "Мои бюджеты",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight(600),
-                    color: Color.fromRGBO(122, 130, 153, 1.0)
-                  ),),
-                InkWell(
-                  child: Text("Все →", style: TextStyle(
-                    fontWeight: FontWeight(400),
-                    fontSize: 16,
-                    color: Color.fromRGBO(0, 63, 135, 1.0),
-                  ),),
-                  onTap: () {},
-                )
-              ],
-            ),
+            // Row(
+            //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            //   children: [
+            //     Text(
+            //       "Мои бюджеты",
+            //       style: TextStyle(
+            //         fontSize: 16,
+            //         fontWeight: FontWeight(600),
+            //         color: Color.fromRGBO(122, 130, 153, 1.0)
+            //       ),),
+            //     InkWell(
+            //       child: Text("Все →", style: TextStyle(
+            //         fontWeight: FontWeight(400),
+            //         fontSize: 16,
+            //         color: Color.fromRGBO(0, 63, 135, 1.0),
+            //       ),),
+            //       onTap: () {},
+            //     )
+            //   ],
+            // ),
             Expanded(
               child: BudgetGrid(
                 items: [
@@ -120,6 +114,11 @@ class BudgetBody extends StatelessWidget {
                   BudgetLimitCard(label: 'Транспорт', remain: 1200, limit: 3000, svgPath: 'icons/food.svg'),
                   BudgetLimitCard(label: 'Продукты', remain: 5000, limit: 10000, svgPath: 'icons/food.svg'),
                   BudgetLimitCard(label: 'Транспорт', remain: 1200, limit: 3000, svgPath: 'icons/food.svg'),
+                  BudgetLimitCard(label: 'Продукты', remain: 5000, limit: 10000, svgPath: 'icons/food.svg'),
+                  BudgetLimitCard(label: 'Транспорт', remain: 1200, limit: 3000, svgPath: 'icons/food.svg'),
+                  BudgetLimitCard(label: 'Продукты', remain: 5000, limit: 10000, svgPath: 'icons/food.svg'),
+                  BudgetLimitCard(label: 'Транспорт', remain: 1200, limit: 3000, svgPath: 'icons/food.svg'),
+                  BudgetLimitCard(label: 'Продукты', remain: 5000, limit: 10000, svgPath: 'icons/food.svg'),
                 ],
               ),
             ),

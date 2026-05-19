@@ -5,9 +5,6 @@ class BudgetScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Бюджет')),
-      body: const Center(child: Text('BudgetScreen — TODO')),
-    );
+    return const Center(child: Text('BudgetScreen — TODO'));
   }
 }
