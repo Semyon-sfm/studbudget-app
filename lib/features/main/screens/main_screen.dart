@@ -85,26 +85,26 @@ class BudgetBody extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
       child: Column(
           children: [
-            // Row(
-            //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            //   children: [
-            //     Text(
-            //       "Мои бюджеты",
-            //       style: TextStyle(
-            //         fontSize: 16,
-            //         fontWeight: FontWeight(600),
-            //         color: Color.fromRGBO(122, 130, 153, 1.0)
-            //       ),),
-            //     InkWell(
-            //       child: Text("Все →", style: TextStyle(
-            //         fontWeight: FontWeight(400),
-            //         fontSize: 16,
-            //         color: Color.fromRGBO(0, 63, 135, 1.0),
-            //       ),),
-            //       onTap: () {},
-            //     )
-            //   ],
-            // ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Мои траты",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight(600),
+                    color: Color.fromRGBO(122, 130, 153, 1.0)
+                  ),),
+                InkWell(
+                  child: Text("Все →", style: TextStyle(
+                    fontWeight: FontWeight(400),
+                    fontSize: 16,
+                    color: Color.fromRGBO(0, 63, 135, 1.0),
+                  ),),
+                  onTap: () {},
+                )
+              ],
+            ),
             Expanded(
               child: BudgetGrid(
                 items: [

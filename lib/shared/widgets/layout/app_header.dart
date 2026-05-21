@@ -69,7 +69,7 @@ class AppHeader extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (bottom != null) ...[ // TODO: уточнить
+                if (bottom != null) ...[
                   const SizedBox(height: 16),
                   bottom!,
                 ],

@@ -138,7 +138,7 @@ class BackToRegister extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: .center,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Text("Уже есть аккаунт? "),
         InkWell(

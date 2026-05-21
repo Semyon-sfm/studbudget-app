@@ -14,12 +14,12 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
-  static const _pages = <Widget>[
-    MainScreen(),
-    BudgetScreen(),
-    Center(child: Text('Добавить')),
-    Center(child: Text('Отчёты')),
-    ProfileScreen(),
+  final _pages = <Widget>[
+    const _TabNavigator(child: MainScreen()),
+    const _TabNavigator(child: BudgetScreen()),
+    const Center(child: Text('Добавить')),
+    const Center(child: Text('Отчёты')),
+    const _TabNavigator(child: ProfileScreen()),
   ];
 
   @override
@@ -33,6 +33,19 @@ class _AppShellState extends State<AppShell> {
         index: _currentIndex,
         children: _pages,
       ),
+    );
+  }
+}
+
+class _TabNavigator extends StatelessWidget {
+  final Widget child;
+
+  const _TabNavigator({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => child),
     );
   }
 }
