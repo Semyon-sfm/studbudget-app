@@ -4,9 +4,9 @@ import 'package:studbudget/core/theme/app_colors.dart';
 import 'package:studbudget/core/theme/theme_provider.dart';
 import 'package:studbudget/shared/widgets/buttons/group_buttons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:studbudget/features/category/presentation/screens/category_screen.dart';
 
 import '../../../../shared/widgets/layout/app_header.dart';
-import 'category_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -117,7 +117,7 @@ class ProfileBody extends StatelessWidget {
                 icon: Icons.grid_view_rounded,
                 text: 'Категории и лимиты',
                 redirectTo: () => Navigator.push(
-                  context,
+                  context, // TODO: Уточнить как это работает?
                   MaterialPageRoute(builder: (_) => const CategoryScreen()),),
               ),
               GroupButtonItem(

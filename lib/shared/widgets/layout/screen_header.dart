@@ -17,23 +17,29 @@ class ScreenHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: Colors.white, // TODO: Заменить на ThemeData
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Text(title),
-              if (titleRight != null) ... [
-                titleRight!,
-                const SizedBox(width: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 12, 20, 12),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Expanded(child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(title),
+                )),
+                if (titleRight != null) ... [
+                  titleRight!,
+                  const SizedBox(width: 6),
+                ],
               ],
-            ],
-          ),
-          if (bottom != null) ...[
-            const SizedBox(height: 12),
-            bottom!,
-          ]
-        ],
+            ),
+            if (bottom != null) ...[
+              const SizedBox(height: 12),
+              bottom!,
+            ]
+          ],
+        ),
       )
     );
   }
