@@ -1,49 +1,46 @@
+import 'budget_limit.dart';
+
 class Budget {
   final int id;
-  final int categoryId;
-  final String categoryName;
-  final String categoryIcon;
-  final String categoryColor;
-  final double limit;
-  final double spent;
+  final int userId;
+  final String name;
+  final double totalAmount;
   final String month; // "2026-05"
-  final int notifyThreshold; // 50 | 75 | 90 | 100
+  final List<BudgetLimit> limits;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const Budget({
     required this.id,
-    required this.categoryId,
-    required this.categoryName,
-    required this.categoryIcon,
-    required this.categoryColor,
-    required this.limit,
-    required this.spent,
+    required this.userId,
+    required this.name,
+    required this.totalAmount,
     required this.month,
-    this.notifyThreshold = 90,
+    this.limits = const [],
+    this.createdAt,
+    this.updatedAt,
   });
 
-  double get remaining => limit - spent;
-  double get pct => limit > 0 ? (spent / limit * 100).clamp(0, 100) : 0;
-  bool get isOver => spent > limit;
-  bool get isNear => pct >= notifyThreshold;
+  double get totalSpent => limits.fold(0.0, (s, l) => s + l.spent);
+  double get remaining => totalAmount - totalSpent;
+  double get pct => totalAmount > 0 ? (totalSpent / totalAmount * 100).clamp(0, 100) : 0;
+  bool get isOver => totalSpent > totalAmount;
 
-  Budget copyWith({double? limit, int? notifyThreshold}) => Budget(
-        id: id,
-        categoryId: categoryId,
-        categoryName: categoryName,
-        categoryIcon: categoryIcon,
-        categoryColor: categoryColor,
-        limit: limit ?? this.limit,
-        spent: spent,
-        month: month,
-        notifyThreshold: notifyThreshold ?? this.notifyThreshold,
-      );
+  Budget copyWith({String? name, double? totalAmount, List<BudgetLimit>? limits}) => Budget(
+    id: id,
+    userId: userId,
+    name: name ?? this.name,
+    totalAmount: totalAmount ?? this.totalAmount,
+    month: month,
+    limits: limits ?? this.limits,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 }
 
-const List<double> kBudgetLimitPresets = [
-  3000, 4000, 5000, 6000, 7000, 8000, 10000, 12000,
+const List<double> kBudgetAmountPresets = [
+  10000, 15000, 20000, 25000, 30000, 40000, 50000,
 ];
-
-const List<int> kNotifyThresholds = [50, 75, 90, 100];
 
 const List<String> _monthNames = [
   'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн',

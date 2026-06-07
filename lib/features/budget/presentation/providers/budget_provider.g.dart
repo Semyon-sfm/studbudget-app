@@ -6,7 +6,7 @@ part of 'budget_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$budgetNotifierHash() => r'66a200346ae5cca8b1406d9ea91ff957053529b5';
+String _$budgetNotifierHash() => r'51741c5f87054c6b0558b86b4df9f5366d4e6a7e';
 
 /// See also [BudgetNotifier].
 @ProviderFor(BudgetNotifier)

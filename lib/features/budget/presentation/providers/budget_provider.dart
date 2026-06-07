@@ -9,43 +9,31 @@ class BudgetNotifier extends _$BudgetNotifier {
   final _repo = BudgetRepository();
 
   @override
-  Future<List<Budget>> build() => _repo.getAll(month: currentMonth());
+  Future<List<Budget>> build() => _repo.getAllBudgets(month: currentMonth(), userId: 1);
 
   Future<void> loadMonth(String month) async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _repo.getAll(month: month));
+    state = await AsyncValue.guard(() => _repo.getAllBudgets(month: month, userId: 1));
   }
 
-  Future<void> create({
-    required int categoryId,
-    required String categoryName,
-    required String categoryIcon,
-    required String categoryColor,
-    required double limit,
+  Future<void> createBudget({
+    required String name,
+    required double totalAmount,
     required String month,
-    required int notifyThreshold,
   }) async {
     final prev = state.valueOrNull ?? [];
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      final b = await _repo.create(
-        categoryId: categoryId,
-        categoryName: categoryName,
-        categoryIcon: categoryIcon,
-        categoryColor: categoryColor,
-        limit: limit,
-        month: month,
-        notifyThreshold: notifyThreshold,
-      );
+      final b = await _repo.createBudget(userId: 1, name: name, totalAmount: totalAmount, month: month);
       return [...prev, b];
     });
   }
 
-  Future<void> updateBudget(int id, {double? limit, int? notifyThreshold}) async {
+  Future<void> updateBudget(int id, {String? name, double? totalAmount}) async {
     final prev = state.valueOrNull ?? [];
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      final updated = await _repo.update(id, limit: limit, notifyThreshold: notifyThreshold);
+      final updated = await _repo.updateBudget(id, name: name, totalAmount: totalAmount);
       return prev.map((b) => b.id == id ? updated : b).toList();
     });
   }
@@ -54,7 +42,7 @@ class BudgetNotifier extends _$BudgetNotifier {
     final prev = state.valueOrNull ?? [];
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      await _repo.delete(id);
+      await _repo.deleteBudget(id);
       return prev.where((b) => b.id != id).toList();
     });
   }

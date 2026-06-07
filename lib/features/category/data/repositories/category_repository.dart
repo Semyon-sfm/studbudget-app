@@ -1,50 +1,64 @@
+import '../../../../core/database/database_helper.dart';
 import '../../domain/models/category.dart';
 
 class CategoryRepository {
-  int _nextId = 9;
+  final _db = DatabaseHelper();
 
-  final List<Category> _categories = [
-    const Category(id: 1, name: 'Еда', icon: 'restaurant', color: '#003F87', isDefault: true, type: CategoryType.expense),
-    const Category(id: 2, name: 'Транспорт', icon: 'directions_bus', color: '#5B3FB8', isDefault: true, type: CategoryType.expense),
-    const Category(id: 3, name: 'Учёба', icon: 'school', color: '#B8860B', isDefault: true, type: CategoryType.expense),
-    const Category(id: 4, name: 'Развлечения', icon: 'sports_esports', color: '#C8102E', isDefault: true, type: CategoryType.expense),
-    const Category(id: 5, name: 'Кофе', icon: 'coffee', color: '#B8860B', isDefault: false, userId: 1, type: CategoryType.expense),
-    const Category(id: 6, name: 'Здоровье', icon: 'favorite', color: '#C8102E', isDefault: false, userId: 1, type: CategoryType.expense),
-    const Category(id: 7, name: 'Одежда', icon: 'checkroom', color: '#0D6E5A', isDefault: false, userId: 1, type: CategoryType.expense),
-    const Category(id: 8, name: 'Зарплата', icon: 'account_balance_wallet', color: '#0F8B3E', isDefault: true, type: CategoryType.income),
-  ];
-
-  Future<List<Category>> getAll() async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return List.from(_categories);
+  Future<List<Category>> getAll({int userId = 1}) async {
+    final db = await _db.database;
+    final rows = await db.query(
+      'categories',
+      where: 'is_default = 1 OR user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'is_default DESC, id ASC',
+    );
+    return rows.map(_fromRow).toList();
   }
 
   Future<Category> create(String name, String icon, String color, CategoryType type) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    final category = Category(
-      id: _nextId++,
-      name: name,
-      icon: icon,
-      color: color,
-      isDefault: false,
-      userId: 1,
-      type: type,
-    );
-    _categories.add(category);
-    return category;
+    final db = await _db.database;
+    final now = DateTime.now().toIso8601String();
+    final id = await db.insert('categories', {
+      'user_id': 1,
+      'name': name,
+      'icon': icon,
+      'color': color,
+      'is_default': 0,
+      'type': type.name,
+      'created_at': now,
+      'updated_at': now,
+    });
+    return Category(id: id, name: name, icon: icon, color: color, isDefault: false, userId: 1, type: type);
   }
 
   Future<Category> update(int id, {String? name, String? icon, String? color, CategoryType? type}) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    final index = _categories.indexWhere((c) => c.id == id);
-    if (index == -1) throw Exception('Категория не найдена');
-    final updated = _categories[index].copyWith(name: name, icon: icon, color: color, type: type);
-    _categories[index] = updated;
-    return updated;
+    final db = await _db.database;
+    final now = DateTime.now().toIso8601String();
+    final updates = <String, dynamic>{'updated_at': now};
+    if (name != null) updates['name'] = name;
+    if (icon != null) updates['icon'] = icon;
+    if (color != null) updates['color'] = color;
+    if (type != null) updates['type'] = type.name;
+    await db.update('categories', updates, where: 'id = ?', whereArgs: [id]);
+    final rows = await db.query('categories', where: 'id = ?', whereArgs: [id]);
+    return _fromRow(rows.first);
   }
 
   Future<void> delete(int id) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    _categories.removeWhere((c) => c.id == id);
+    final db = await _db.database;
+    await db.delete('categories', where: 'id = ?', whereArgs: [id]);
   }
+
+  Category _fromRow(Map<String, dynamic> row) => Category(
+    id: row['id'] as int,
+    name: row['name'] as String,
+    icon: row['icon'] as String,
+    color: row['color'] as String,
+    isDefault: (row['is_default'] as int) == 1,
+    userId: row['user_id'] as int?,
+    type: CategoryType.values.firstWhere(
+      (t) => t.name == row['type'],
+      orElse: () => CategoryType.expense,
+    ),
+  );
 }

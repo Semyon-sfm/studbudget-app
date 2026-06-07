@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:studbudget/core/theme/app_colors.dart';
-import 'package:studbudget/core/utils/extensions.dart';
 import '../../domain/models/budget.dart';
 import '../providers/budget_provider.dart';
 import 'budget_detail_screen.dart';
@@ -181,9 +180,6 @@ class _BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = budget.categoryColor.toColor();
-    final icon = budget.categoryIcon;
-    final pct = budget.pct;
     final isOver = budget.isOver;
 
     return GestureDetector(
@@ -191,7 +187,7 @@ class _BudgetCard extends StatelessWidget {
         MaterialPageRoute(builder: (_) => BudgetDetailScreen(budget: budget)),
       ),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(
@@ -205,33 +201,39 @@ class _BudgetCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.blueLight,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    kBudgetIconMap[icon] ?? Icons.category,
-                    size: 17,
-                    color: color,
+                  child: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 20,
+                    color: AppColors.blue,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    budget.categoryName,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        budget.name,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        formatMonthFull(budget.month),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF7A8299)),
+                      ),
+                    ],
                   ),
                 ),
                 RichText(
                   text: TextSpan(
                     children: [
                       TextSpan(
-                        text: '${budget.spent.toStringAsFixed(0)} ',
+                        text: '${budget.totalSpent.toStringAsFixed(0)} ',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -239,11 +241,8 @@ class _BudgetCard extends StatelessWidget {
                         ),
                       ),
                       TextSpan(
-                        text: '/ ${budget.limit.toStringAsFixed(0)} ₽',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF7A8299),
-                        ),
+                        text: '/ ${budget.totalAmount.toStringAsFixed(0)} ₽',
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF7A8299)),
                       ),
                     ],
                   ),
@@ -254,7 +253,7 @@ class _BudgetCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
-                value: pct / 100,
+                value: budget.pct / 100,
                 minHeight: 6,
                 backgroundColor: const Color(0xFFEEF1F6),
                 valueColor: AlwaysStoppedAnimation(
@@ -267,14 +266,14 @@ class _BudgetCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${pct.toStringAsFixed(0)}% использовано',
+                  '${budget.pct.toStringAsFixed(0)}% использовано',
                   style: TextStyle(
                     fontSize: 11,
                     color: isOver ? AppColors.red : const Color(0xFF7A8299),
                   ),
                 ),
                 Text(
-                  'осталось ${budget.remaining.toStringAsFixed(0)} ₽',
+                  '${budget.limits.length} лимитов',
                   style: const TextStyle(fontSize: 11, color: Color(0xFF7A8299)),
                 ),
               ],
@@ -307,19 +306,3 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
-
-// icon lookup (same keys as category feature)
-const Map<String, IconData> kBudgetIconMap = {
-  'restaurant': Icons.restaurant,
-  'directions_bus': Icons.directions_bus,
-  'school': Icons.school,
-  'sports_esports': Icons.sports_esports,
-  'coffee': Icons.coffee,
-  'favorite': Icons.favorite,
-  'checkroom': Icons.checkroom,
-  'account_balance_wallet': Icons.account_balance_wallet,
-  'share': Icons.share,
-  'shield': Icons.shield,
-  'lightbulb': Icons.lightbulb,
-  'shopping_bag': Icons.shopping_bag,
-};

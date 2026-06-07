@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:studbudget/core/theme/app_colors.dart';
-import 'package:studbudget/core/utils/extensions.dart';
-import 'package:studbudget/features/category/domain/models/category.dart';
-import 'package:studbudget/features/category/presentation/providers/category_provider.dart';
 import '../../domain/models/budget.dart';
 import '../providers/budget_provider.dart';
-import 'budget_screen.dart';
 
 class BudgetFormScreen extends ConsumerStatefulWidget {
   final Budget? budget;
@@ -21,24 +17,33 @@ class BudgetFormScreen extends ConsumerStatefulWidget {
 class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   bool get _isEdit => widget.budget != null;
 
-  late double _limit;
-  late int _notifyThreshold;
+  late TextEditingController _nameCtrl;
+  late double _totalAmount;
   late String _month;
-
-  Category? _selectedCategory;
 
   @override
   void initState() {
     super.initState();
-    _limit = widget.budget?.limit ?? 5000;
-    _notifyThreshold = widget.budget?.notifyThreshold ?? 90;
+    _nameCtrl = TextEditingController(
+      text: widget.budget?.name ?? _defaultName(widget.initialMonth ?? currentMonth()),
+    );
+    _totalAmount = widget.budget?.totalAmount ?? 20000;
     _month = widget.budget?.month ?? widget.initialMonth ?? currentMonth();
   }
 
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  String _defaultName(String month) => 'Бюджет ${formatMonthFull(month)}';
+
   Future<void> _save() async {
-    if (!_isEdit && _selectedCategory == null) {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Выберите категорию')),
+        const SnackBar(content: Text('Введите название бюджета')),
       );
       return;
     }
@@ -46,19 +51,14 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
     if (_isEdit) {
       await ref.read(budgetNotifierProvider.notifier).updateBudget(
         widget.budget!.id,
-        limit: _limit,
-        notifyThreshold: _notifyThreshold,
+        name: name,
+        totalAmount: _totalAmount,
       );
     } else {
-      final cat = _selectedCategory!;
-      await ref.read(budgetNotifierProvider.notifier).create(
-        categoryId: cat.id,
-        categoryName: cat.name,
-        categoryIcon: cat.icon,
-        categoryColor: cat.color,
-        limit: _limit,
+      await ref.read(budgetNotifierProvider.notifier).createBudget(
+        name: name,
+        totalAmount: _totalAmount,
         month: _month,
-        notifyThreshold: _notifyThreshold,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -69,7 +69,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Удалить бюджет?'),
-        content: Text('Бюджет «${widget.budget!.categoryName}» будет удалён.'),
+        content: Text('Бюджет «${widget.budget!.name}» и все его лимиты будут удалены.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Отмена')),
           TextButton(
@@ -100,7 +100,6 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
               color: Colors.white,
               border: Border(bottom: BorderSide(color: Color(0xFFDDE2EC))),
             ),
-
             child: Row(
               children: [
                 IconButton(
@@ -128,24 +127,30 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Category picker (create only)
-                  if (!_isEdit) ...[
-                    _Label('Категория'),
-                    const SizedBox(height: 8),
-                    _CategoryPicker(
-                      selected: _selectedCategory,
-                      onSelect: (cat) => setState(() => _selectedCategory = cat),
+                  // Name
+                  _Label('Название'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _nameCtrl,
+                    decoration: InputDecoration(
+                      hintText: 'Например: Стипендия май 2026',
+                      hintStyle: const TextStyle(color: Color(0xFF7A8299)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFDDE2EC)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFDDE2EC)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.blue, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // Edit: show category info
-                  if (_isEdit) ...[
-                    _Label('Категория'),
-                    const SizedBox(height: 8),
-                    _CategoryInfoBox(budget: widget.budget!),
-                    const SizedBox(height: 20),
-                  ],
+                  ),
+                  const SizedBox(height: 20),
 
                   // Month (create only)
                   if (!_isEdit) ...[
@@ -154,33 +159,25 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                     _MonthSelector(
                       months: nearbyMonths(before: 1, after: 2),
                       selected: _month,
-                      onSelect: (m) => setState(() => _month = m),
+                      onSelect: (m) => setState(() {
+                        _month = m;
+                        if (_nameCtrl.text == _defaultName(_month)) return;
+                        _nameCtrl.text = _defaultName(m);
+                      }),
                     ),
                     const SizedBox(height: 20),
                   ],
 
-                  // Limit
-                  _Label('Лимит на месяц'),
+                  // Total amount
+                  _Label('Сумма бюджета'),
                   const SizedBox(height: 8),
-                  _LimitDisplay(amount: _limit),
+                  _AmountDisplay(amount: _totalAmount),
                   const SizedBox(height: 10),
                   _ChipGrid<double>(
-                    items: kBudgetLimitPresets,
-                    selected: _limit,
+                    items: kBudgetAmountPresets,
+                    selected: _totalAmount,
                     label: (v) => '${v.toStringAsFixed(0)} ₽',
-                    onSelect: (v) => setState(() => _limit = v),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Notify threshold
-                  _Label('Уведомить при %'),
-                  const SizedBox(height: 8),
-                  _ChipGrid<int>(
-                    items: kNotifyThresholds,
-                    selected: _notifyThreshold,
-                    label: (v) => '$v%',
-                    onSelect: (v) => setState(() => _notifyThreshold = v),
-                    crossAxisCount: 4,
+                    onSelect: (v) => setState(() => _totalAmount = v),
                   ),
                 ],
               ),
@@ -236,7 +233,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   }
 }
 
-// ── Sub-widgets ───────────────────────────────────────────────────────────────
+// ── Subwidgets ────────────────────────────────────────────────────────────────
 
 class _Label extends StatelessWidget {
   final String text;
@@ -254,9 +251,9 @@ class _Label extends StatelessWidget {
   );
 }
 
-class _LimitDisplay extends StatelessWidget {
+class _AmountDisplay extends StatelessWidget {
   final double amount;
-  const _LimitDisplay({required this.amount});
+  const _AmountDisplay({required this.amount});
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +277,7 @@ class _LimitDisplay extends StatelessWidget {
             ),
           ),
           const Text(
-            'лимит',
+            'бюджет',
             style: TextStyle(fontSize: 12, color: Color(0xFF7A8299)),
           ),
         ],
@@ -313,7 +310,7 @@ class _ChipGrid<T> extends StatelessWidget {
         crossAxisCount: crossAxisCount,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        childAspectRatio: 2.4,
+        childAspectRatio: 2.2,
       ),
       itemCount: items.length,
       itemBuilder: (_, i) {
@@ -342,52 +339,6 @@ class _ChipGrid<T> extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _CategoryInfoBox extends StatelessWidget {
-  final Budget budget;
-  const _CategoryInfoBox({required this.budget});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = budget.categoryColor.toColor();
-    final icon = kBudgetIconMap[budget.categoryIcon] ?? Icons.category;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F7FB),
-        border: Border.all(color: const Color(0xFFDDE2EC)),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: color),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                budget.categoryName,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              Text(
-                formatMonthFull(budget.month),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF7A8299)),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -435,157 +386,6 @@ class _MonthSelector extends StatelessWidget {
           ),
         );
       }).toList(),
-    );
-  }
-}
-
-class _CategoryPicker extends ConsumerWidget {
-  final Category? selected;
-  final ValueChanged<Category> onSelect;
-
-  const _CategoryPicker({required this.selected, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final catState = ref.watch(categoryNotifierProvider);
-
-    return catState.when(
-      loading: () => const SizedBox(height: 48, child: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Text('Ошибка загрузки категорий: $e'),
-      data: (cats) {
-        final expenses = cats.where((c) => c.type == CategoryType.expense).toList();
-        return GestureDetector(
-          onTap: () => _showPicker(context, expenses),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: selected != null ? AppColors.blue : const Color(0xFFDDE2EC),
-                width: selected != null ? 2 : 1,
-              ),
-              borderRadius: BorderRadius.circular(12),
-              color: selected != null ? AppColors.blueLight : Colors.white,
-            ),
-            child: Row(
-              children: [
-                if (selected != null) ...[
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: selected!.color.toColor().withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      kCategoryIcons[selected!.icon] ?? Icons.category,
-                      size: 16,
-                      color: selected!.color.toColor(),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    selected!.name,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ] else
-                  const Text(
-                    'Выберите категорию',
-                    style: TextStyle(fontSize: 14, color: Color(0xFF7A8299)),
-                  ),
-                const Spacer(),
-                const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF7A8299)),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showPicker(BuildContext context, List<Category> cats) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true, // разрешает шторке быть выше 50% экрана
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _CategorySheet(categories: cats, onSelect: onSelect),
-    );
-  }
-}
-
-class _CategorySheet extends StatelessWidget {
-  final List<Category> categories;
-  final ValueChanged<Category> onSelect;
-
-  const _CategorySheet({required this.categories, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    // Ограничиваем высоту шторки — максимум 60% экрана
-    final maxHeight = MediaQuery.of(context).size.height * 0.6;
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Фиксированный заголовок
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Выберите категорию',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          // Прокручиваемый список
-          Flexible(
-            child: ListView.builder(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).padding.bottom + 16,
-              ),
-              itemCount: categories.length,
-              itemBuilder: (_, i) {
-                final cat = categories[i];
-                final color = cat.color.toColor();
-                final icon = kCategoryIcons[cat.icon] ?? Icons.category;
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                  leading: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: color.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(icon, size: 18, color: color),
-                  ),
-                  title: Text(
-                    cat.name,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                  ),
-                  onTap: () {
-                    onSelect(cat);
-                    Navigator.pop(context);
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -117,7 +117,7 @@ class ProfileBody extends StatelessWidget {
                 icon: Icons.grid_view_rounded,
                 text: 'Категории и лимиты',
                 redirectTo: () => Navigator.push(
-                  context, // TODO: Уточнить как это работает?
+                  context,
                   MaterialPageRoute(builder: (_) => const CategoryScreen()),),
               ),
               GroupButtonItem(
