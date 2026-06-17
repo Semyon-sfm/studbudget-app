@@ -146,7 +146,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                     const SizedBox(height: 3),
                     ValueListenableBuilder(
                       valueListenable: _nameController,
-                      builder: (_, __, ___) => Text(
+                      builder: (_, _, _) => Text(
                         _nameController.text.isEmpty ? 'Название' : _nameController.text,
                         style: TextStyle(
                           fontSize: 18,
@@ -315,7 +315,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                 Expanded(
                   flex: 2,
                   child: Consumer(
-                    builder: (_, ref, __) {
+                    builder: (_, ref, _) {
                       final isLoading = ref.watch(categoryNotifierProvider).isLoading;
                       return ElevatedButton(
                         onPressed: isLoading ? null : _save,

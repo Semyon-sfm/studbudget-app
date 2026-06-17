@@ -7,7 +7,7 @@ part of 'transaction_provider.dart';
 // **************************************************************************
 
 String _$transactionNotifierHash() =>
-    r'6228a7905fd19a2eb11e7eeac2bb8f8c90fbec16';
+    r'a9f76f3d3b36075853ff2cadc4f3c4e53a1b9584';
 
 /// See also [TransactionNotifier].
 @ProviderFor(TransactionNotifier)

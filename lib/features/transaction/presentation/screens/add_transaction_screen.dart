@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:studbudget/core/theme/app_colors.dart';
 import 'package:studbudget/core/utils/extensions.dart';
 import 'package:studbudget/features/budget/domain/models/budget.dart';
+import 'package:studbudget/features/budget/data/repositories/budget_repository.dart';
 import 'package:studbudget/features/budget/presentation/providers/budget_provider.dart';
 import 'package:studbudget/features/category/domain/models/category.dart';
-import 'package:studbudget/features/category/presentation/providers/category_provider.dart';
 import '../../domain/models/transaction.dart';
 import '../providers/transaction_provider.dart';
 
@@ -85,7 +85,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = ref.watch(transactionNotifierProvider).isLoading;
+    final transState = ref.watch(transactionNotifierProvider);
+    final isLoading = transState.isLoading;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FB),
@@ -155,11 +156,31 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Category
-                  _Label('Категория (необязательно)'),
+                  // Budget
+                  _Label('Бюджет (необязательно)'),
                   const SizedBox(height: 8),
                   _PickerTile(
-                    label: _selectedCategory?.name ?? 'Не выбрана',
+                    label: _selectedBudget != null ? _selectedBudget!.name : 'Не выбран',
+                    icon: Icons.account_balance_wallet_outlined,
+                    iconColor: _selectedBudget != null ? AppColors.blue : const Color(0xFF7A8299),
+                    hasValue: _selectedBudget != null,
+                    onTap: () => _pickBudget(),
+                    onClear: _selectedBudget != null
+                        ? () => setState(() {
+                              _selectedBudget = null;
+                              _selectedCategory = null;
+                            })
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Category (depends on budget)
+                  _Label(_selectedBudget != null ? 'Категория (необязательно)' : 'Категория'),
+                  const SizedBox(height: 8),
+                  _PickerTile(
+                    label: _selectedBudget == null
+                        ? 'Сначала выберите бюджет'
+                        : (_selectedCategory?.name ?? 'Не выбрана'),
                     icon: _selectedCategory != null
                         ? kCategoryIcons[_selectedCategory!.icon] ?? Icons.category
                         : Icons.label_outline,
@@ -167,26 +188,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                         ? _selectedCategory!.color.toColor()
                         : const Color(0xFF7A8299),
                     hasValue: _selectedCategory != null,
+                    enabled: _selectedBudget != null,
                     onTap: () => _pickCategory(),
                     onClear: _selectedCategory != null
                         ? () => setState(() => _selectedCategory = null)
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Budget
-                  _Label('Бюджет (необязательно)'),
-                  const SizedBox(height: 8),
-                  _PickerTile(
-                    label: _selectedBudget != null
-                        ? _selectedBudget!.name
-                        : 'Не выбран',
-                    icon: Icons.account_balance_wallet_outlined,
-                    iconColor: _selectedBudget != null ? AppColors.blue : const Color(0xFF7A8299),
-                    hasValue: _selectedBudget != null,
-                    onTap: () => _pickBudget(),
-                    onClear: _selectedBudget != null
-                        ? () => setState(() => _selectedBudget = null)
                         : null,
                   ),
                   const SizedBox(height: 16),
@@ -200,6 +205,31 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                     iconColor: AppColors.blue,
                     hasValue: true,
                     onTap: _pickDate,
+                  ),
+
+                  // ── Transaction history ──────────────────────────────────
+                  transState.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (txns) {
+                      if (txns.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 28),
+                          const Divider(height: 1, color: Color(0xFFDDE2EC)),
+                          const SizedBox(height: 16),
+                          _Label('История транзакций'),
+                          const SizedBox(height: 8),
+                          ...txns.map((tx) => _TransactionTile(
+                            transaction: tx,
+                            onDelete: () => ref
+                                .read(transactionNotifierProvider.notifier)
+                                .deleteTransaction(tx.uuid),
+                          )),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
@@ -241,21 +271,39 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     );
   }
 
-  void _pickCategory() {
-    final catState = ref.read(categoryNotifierProvider);
-    catState.whenData((cats) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (_) => _CategorySheet(
-          categories: cats,
-          onSelect: (cat) => setState(() => _selectedCategory = cat),
-        ),
+  Future<void> _pickCategory() async {
+    if (_selectedBudget == null) return;
+    final limits = await BudgetRepository().getLimitsForBudget(_selectedBudget!.id);
+    if (!mounted) return;
+
+    if (limits.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('В этом бюджете нет категорий с лимитами')),
       );
-    });
+      return;
+    }
+
+    final categories = limits
+        .map((l) => Category(
+              id: l.categoryId,
+              name: l.categoryName,
+              icon: l.categoryIcon,
+              color: l.categoryColor,
+              isDefault: false,
+            ))
+        .toList();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _CategorySheet(
+        categories: categories,
+        onSelect: (cat) => setState(() => _selectedCategory = cat),
+      ),
+    );
   }
 
   void _pickBudget() {
@@ -269,7 +317,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ),
         builder: (_) => _BudgetSheet(
           budgets: budgets,
-          onSelect: (b) => setState(() => _selectedBudget = b),
+          onSelect: (b) => setState(() {
+            _selectedBudget = b;
+            _selectedCategory = null;
+          }),
         ),
       );
     });
@@ -376,6 +427,7 @@ class _PickerTile extends StatelessWidget {
   final bool hasValue;
   final VoidCallback onTap;
   final VoidCallback? onClear;
+  final bool enabled;
 
   const _PickerTile({
     required this.label,
@@ -384,13 +436,18 @@ class _PickerTile extends StatelessWidget {
     required this.hasValue,
     required this.onTap,
     this.onClear,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: IgnorePointer(
+        ignoring: !enabled,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: hasValue ? AppColors.blueLight : Colors.white,
@@ -422,6 +479,8 @@ class _PickerTile extends StatelessWidget {
             else
               const Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: Color(0xFF7A8299)),
           ],
+        ),
+          ),
         ),
       ),
     );
@@ -481,6 +540,63 @@ class _CategorySheet extends StatelessWidget {
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TransactionTile extends StatelessWidget {
+  final Transaction transaction;
+  final VoidCallback onDelete;
+
+  const _TransactionTile({required this.transaction, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.type == TransactionType.income;
+    final isExpense = transaction.type == TransactionType.expense;
+    final amountColor = isIncome ? AppColors.green : isExpense ? AppColors.red : AppColors.blue;
+    final sign = isIncome ? '+' : isExpense ? '−' : '→';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFDDE2EC)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  transaction.description,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+                if (transaction.categoryName != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    transaction.categoryName!,
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF7A8299)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Text(
+            '$sign ${transaction.amount.toStringAsFixed(0)} ₽',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: amountColor),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, size: 18, color: Color(0xFFB0BAD0)),
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(),
+            onPressed: onDelete,
           ),
         ],
       ),

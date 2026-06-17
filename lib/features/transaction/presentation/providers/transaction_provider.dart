@@ -41,9 +41,13 @@ class TransactionNotifier extends _$TransactionNotifier {
 
   Future<void> deleteTransaction(String uuid) async {
     final prev = state.valueOrNull ?? [];
+    final tx = prev.where((t) => t.uuid == uuid).firstOrNull;
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       await _repo.delete(uuid);
+      if (tx?.budgetId != null) {
+        ref.invalidate(budgetLimitNotifierProvider(tx!.budgetId!));
+      }
       return prev.where((t) => t.uuid != uuid).toList();
     });
   }

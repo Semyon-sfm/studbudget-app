@@ -176,7 +176,7 @@ class BudgetDetailScreen extends ConsumerWidget {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: budgetTx.length,
-                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            separatorBuilder: (_, _) => const Divider(height: 1),
                             itemBuilder: (_, i) => _TxRow(tx: budgetTx[i]),
                           ),
                       ],

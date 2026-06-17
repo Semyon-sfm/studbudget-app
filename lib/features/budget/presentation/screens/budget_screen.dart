@@ -15,12 +15,13 @@ class BudgetScreen extends ConsumerStatefulWidget {
 
 class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   late String _selectedMonth;
-  final _months = nearbyMonths(before: 2, after: 1);
+  late List<String> _months;
 
   @override
   void initState() {
     super.initState();
     _selectedMonth = currentMonth();
+    _months = nearbyMonths(before: 2, after: 3);
   }
 
   void _switchMonth(String month) {
@@ -41,7 +42,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
             ),
           ),
         ),
-        _MonthChips(
+        _MonthCarousel(
           months: _months,
           selected: _selectedMonth,
           onSelect: _switchMonth,
@@ -105,53 +106,95 @@ class _Header extends StatelessWidget {
   }
 }
 
-// ── Month chips ───────────────────────────────────────────────────────────────
+// ── Month carousel ────────────────────────────────────────────────────────────
 
-class _MonthChips extends StatelessWidget {
+class _MonthCarousel extends StatefulWidget {
   final List<String> months;
   final String selected;
   final ValueChanged<String> onSelect;
 
-  const _MonthChips({
+  const _MonthCarousel({
     required this.months,
     required this.selected,
     required this.onSelect,
   });
 
   @override
+  State<_MonthCarousel> createState() => _MonthCarouselState();
+}
+
+class _MonthCarouselState extends State<_MonthCarousel> {
+  late final ScrollController _sc;
+
+  @override
+  void initState() {
+    super.initState();
+    _sc = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected(animate: false));
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  void _scrollToSelected({bool animate = true}) {
+    if (!_sc.hasClients) return;
+    const itemWidth = 64.0;
+    const itemMargin = 8.0;
+    final idx = widget.months.indexOf(widget.selected);
+    if (idx == -1) return;
+    final screenW = MediaQuery.of(context).size.width;
+    final target = (idx * (itemWidth + itemMargin)) - (screenW / 2) + (itemWidth / 2);
+    final clamped = target.clamp(0.0, _sc.position.maxScrollExtent);
+    if (animate) {
+      _sc.animateTo(clamped, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    } else {
+      _sc.jumpTo(clamped);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Row(
-        children: months.map((m) {
-          final active = m == selected;
-          return Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: GestureDetector(
-              onTap: () => onSelect(m),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                decoration: BoxDecoration(
-                  color: active ? AppColors.blue : Colors.transparent,
-                  border: Border.all(
-                    color: active ? AppColors.blue : const Color(0xFFC9D0DD),
-                    width: 1.5,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
+      height: 44,
+      child: ListView.builder(
+        controller: _sc,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        itemCount: widget.months.length,
+        itemBuilder: (_, i) {
+          final m = widget.months[i];
+          final active = m == widget.selected;
+          return GestureDetector(
+            onTap: () {
+              widget.onSelect(m);
+              WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected());
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: active ? AppColors.blue : Colors.transparent,
+                border: Border.all(
+                  color: active ? AppColors.blue : const Color(0xFFC9D0DD),
+                  width: 1.5,
                 ),
-                child: Text(
-                  formatMonthShort(m),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                    color: active ? Colors.white : const Color(0xFF7A8299),
-                  ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                formatMonthShort(m),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                  color: active ? Colors.white : const Color(0xFF7A8299),
                 ),
               ),
             ),
           );
-        }).toList(),
+        },
       ),
     );
   }
@@ -168,7 +211,7 @@ class _BudgetList extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       itemCount: budgets.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) => _BudgetCard(budget: budgets[i]),
     );
   }

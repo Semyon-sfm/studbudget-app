@@ -157,11 +157,10 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                     _Label('Месяц'),
                     const SizedBox(height: 8),
                     _MonthSelector(
-                      months: nearbyMonths(before: 1, after: 2),
+                      months: nearbyMonths(before: 2, after: 3),
                       selected: _month,
                       onSelect: (m) => setState(() {
                         _month = m;
-                        if (_nameCtrl.text == _defaultName(_month)) return;
                         _nameCtrl.text = _defaultName(m);
                       }),
                     ),
@@ -343,7 +342,7 @@ class _ChipGrid<T> extends StatelessWidget {
   }
 }
 
-class _MonthSelector extends StatelessWidget {
+class _MonthSelector extends StatefulWidget {
   final List<String> months;
   final String selected;
   final ValueChanged<String> onSelect;
@@ -355,16 +354,60 @@ class _MonthSelector extends StatelessWidget {
   });
 
   @override
+  State<_MonthSelector> createState() => _MonthSelectorState();
+}
+
+class _MonthSelectorState extends State<_MonthSelector> {
+  late final ScrollController _sc;
+
+  @override
+  void initState() {
+    super.initState();
+    _sc = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected(animate: false));
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  void _scrollToSelected({bool animate = true}) {
+    if (!_sc.hasClients) return;
+    const itemWidth = 72.0;
+    const itemMargin = 8.0;
+    final idx = widget.months.indexOf(widget.selected);
+    if (idx == -1) return;
+    final screenW = MediaQuery.of(context).size.width;
+    final target = (idx * (itemWidth + itemMargin)) - (screenW / 2) + (itemWidth / 2);
+    final clamped = target.clamp(0.0, _sc.position.maxScrollExtent);
+    if (animate) {
+      _sc.animateTo(clamped, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    } else {
+      _sc.jumpTo(clamped);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Row(
-      children: months.map((m) {
-        final active = m == selected;
-        return Expanded(
-          child: GestureDetector(
-            onTap: () => onSelect(m),
+    return SizedBox(
+      height: 44,
+      child: ListView.builder(
+        controller: _sc,
+        scrollDirection: Axis.horizontal,
+        itemCount: widget.months.length,
+        itemBuilder: (_, i) {
+          final m = widget.months[i];
+          final active = m == widget.selected;
+          return GestureDetector(
+            onTap: () {
+              widget.onSelect(m);
+              WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSelected());
+            },
             child: Container(
               margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: active ? AppColors.blueLight : Colors.white,
                 border: Border.all(
@@ -383,9 +426,9 @@ class _MonthSelector extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        );
-      }).toList(),
+          );
+        },
+      ),
     );
   }
 }

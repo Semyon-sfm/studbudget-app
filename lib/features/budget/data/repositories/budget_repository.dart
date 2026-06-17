@@ -29,6 +29,25 @@ class BudgetRepository {
     return budgets;
   }
 
+  Future<List<Budget>> getAllBudgetsForUser(int userId) async {
+    final db = await _db.database;
+    final rows = await db.query(
+      'budgets',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'month ASC',
+    );
+    return rows
+        .map((row) => Budget(
+              id: row['id'] as int,
+              userId: row['user_id'] as int,
+              name: row['name'] as String,
+              totalAmount: (row['total_amount'] as num).toDouble(),
+              month: row['month'] as String,
+            ))
+        .toList();
+  }
+
   Future<Budget> getBudgetById(int id) async {
     final db = await _db.database;
     final rows = await db.query('budgets', where: 'id = ?', whereArgs: [id]);
